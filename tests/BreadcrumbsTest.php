@@ -274,4 +274,30 @@ class BreadcrumbsTest extends TestCase
 
         $this->assertSame($a, $b);
     }
+
+    // -------------------------------------------------------------------------
+    // registerBreadcrumbs() — double-boot guard
+    // -------------------------------------------------------------------------
+
+    public function test_register_breadcrumbs_called_twice_does_not_throw(): void
+    {
+        // Simulates DeferrableProvider double-boot: the service provider's boot()
+        // is triggered a second time when a deferred provider is resolved mid-boot.
+        // Both require_once and the $breadcrumbsRegistered guard must prevent re-execution.
+        $provider = new BreadcrumbsServiceProvider($this->app);
+
+        $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
+        file_put_contents($file, '<?php Breadcrumbs::for("double-boot-test", fn($t) => $t->push("Test", "/"));');
+
+        try {
+            config(['breadcrumbs.files' => $file]);
+
+            $provider->registerBreadcrumbs();
+            $provider->registerBreadcrumbs(); // second call must be a no-op
+
+            $this->assertTrue(Breadcrumbs::exists('double-boot-test'));
+        } finally {
+            unlink($file);
+        }
+    }
 }
