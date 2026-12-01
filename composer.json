@@ -1,9 +1,15 @@
 {
   "name": "saucebase/breadcrumbs",
-  "description": "Minimal breadcrumbs package for Saucebase — a fork of diglactic/laravel-breadcrumbs without Blade rendering.",
+  "description": "Laravel breadcrumbs as data, not HTML: define trails by route name and send them to Inertia, Vue, React or a JSON API. A fork of diglactic/laravel-breadcrumbs without Blade views.",
   "keywords": [
     "laravel",
+    "laravel-package",
     "breadcrumbs",
+    "laravel-breadcrumbs",
+    "navigation",
+    "inertiajs",
+    "vuejs",
+    "reactjs",
     "saucebase"
   ],
   "version": "v1.1.0",
