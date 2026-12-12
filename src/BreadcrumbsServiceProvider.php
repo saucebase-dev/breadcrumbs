@@ -7,8 +7,6 @@ use Illuminate\Support\ServiceProvider;
 
 class BreadcrumbsServiceProvider extends ServiceProvider implements DeferrableProvider
 {
-    private bool $breadcrumbsRegistered = false;
-
     public function provides(): array
     {
         return [Manager::class];
@@ -34,11 +32,11 @@ class BreadcrumbsServiceProvider extends ServiceProvider implements DeferrablePr
 
     public function registerBreadcrumbs(): void
     {
-        if ($this->breadcrumbsRegistered) {
+        // Once per app, not per provider instance: a deferred provider can be
+        // instantiated twice for the same app, and a new app must load again.
+        if ($this->app->bound('breadcrumbs.files-loaded')) {
             return;
         }
-
-        $this->breadcrumbsRegistered = true;
 
         $files = config('breadcrumbs.files');
 
@@ -50,11 +48,13 @@ class BreadcrumbsServiceProvider extends ServiceProvider implements DeferrablePr
             return;
         }
 
+        $this->app->instance('breadcrumbs.files-loaded', true);
+
         /** @noinspection PhpUnusedLocalVariableInspection */
         $breadcrumbs = $this->app->make(Manager::class);
 
         foreach ((array) $files as $file) {
-            require_once $file;
+            require $file;
         }
     }
 }

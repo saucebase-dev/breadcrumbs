@@ -283,7 +283,7 @@ class BreadcrumbsTest extends TestCase
     {
         // Simulates DeferrableProvider double-boot: the service provider's boot()
         // is triggered a second time when a deferred provider is resolved mid-boot.
-        // Both require_once and the $breadcrumbsRegistered guard must prevent re-execution.
+        // The once-per-app guard (the breadcrumbs.files-loaded binding) must prevent re-execution.
         $provider = new BreadcrumbsServiceProvider($this->app);
 
         $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
@@ -296,6 +296,46 @@ class BreadcrumbsTest extends TestCase
             $provider->registerBreadcrumbs(); // second call must be a no-op
 
             $this->assertTrue(Breadcrumbs::exists('double-boot-test'));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_register_breadcrumbs_loads_files_once_across_provider_instances(): void
+    {
+        // A DeferrableProvider can be instantiated a second time for the same app
+        // mid-boot; the files must still load only once (else DuplicateBreadcrumbException).
+        $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
+        file_put_contents($file, '<?php Breadcrumbs::for("two-instances-test", fn($t) => $t->push("Test", "/"));');
+
+        try {
+            config(['breadcrumbs.files' => $file]);
+
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+
+            $this->assertTrue(Breadcrumbs::exists('two-instances-test'));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_register_breadcrumbs_loads_files_again_for_a_new_app(): void
+    {
+        // Each test boots a new app in the same PHP process; the new app's
+        // Manager must get the trails again.
+        $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
+        file_put_contents($file, '<?php Breadcrumbs::for("new-app-test", fn($t) => $t->push("Test", "/"));');
+
+        try {
+            config(['breadcrumbs.files' => $file]);
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+
+            $this->refreshApplication();
+            config(['breadcrumbs.files' => $file]);
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+
+            $this->assertTrue(Breadcrumbs::exists('new-app-test'));
         } finally {
             unlink($file);
         }
