@@ -283,7 +283,7 @@ class BreadcrumbsTest extends TestCase
     {
         // Simulates DeferrableProvider double-boot: the service provider's boot()
         // is triggered a second time when a deferred provider is resolved mid-boot.
-        // The $breadcrumbsRegistered guard must prevent re-execution.
+        // The once-per-app guard (the breadcrumbs.files-loaded binding) must prevent re-execution.
         $provider = new BreadcrumbsServiceProvider($this->app);
 
         $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';

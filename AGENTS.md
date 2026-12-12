@@ -13,7 +13,12 @@ So: no per-instance flag, no `require_once`. The tests `test_register_breadcrumb
 
 ## Route parameters
 
-`Generator` passes route parameters to the trail callbacks **by name**. A callback's parameter names must match the route's. Don't switch to positional: apps rely on name matching, and positional values would silently swap when a callback lists them in another order.
+There are two paths, and both stay as they are:
+
+- `Breadcrumbs::current()` / `render()` (`Manager::getCurrentRoute()`) pass the current route's parameters **in route order**.
+- `Breadcrumbs::generate($name, ...$params)` passes what the caller gives it. Saucebase core spreads `request()->route()->parameters()`, a string-keyed array, so those reach the callback **by name**: a callback's parameter names must match the route's (the Saucebase docs document this).
+
+Don't make `generate()` positional: apps rely on name matching, and positional values would silently swap when a callback lists them in another order.
 
 ## Tests
 
