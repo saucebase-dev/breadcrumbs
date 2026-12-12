@@ -54,7 +54,7 @@ class BreadcrumbsServiceProvider extends ServiceProvider implements DeferrablePr
         $breadcrumbs = $this->app->make(Manager::class);
 
         foreach ((array) $files as $file) {
-            require_once $file;
+            require $file;
         }
     }
 }

@@ -283,7 +283,7 @@ class BreadcrumbsTest extends TestCase
     {
         // Simulates DeferrableProvider double-boot: the service provider's boot()
         // is triggered a second time when a deferred provider is resolved mid-boot.
-        // Both require_once and the $breadcrumbsRegistered guard must prevent re-execution.
+        // The $breadcrumbsRegistered guard must prevent re-execution.
         $provider = new BreadcrumbsServiceProvider($this->app);
 
         $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
@@ -296,6 +296,29 @@ class BreadcrumbsTest extends TestCase
             $provider->registerBreadcrumbs(); // second call must be a no-op
 
             $this->assertTrue(Breadcrumbs::exists('double-boot-test'));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_register_breadcrumbs_loads_files_again_on_a_new_app_boot(): void
+    {
+        // Each test boots a new app in the same PHP process; require_once would skip
+        // the file from the second boot on and leave the new Manager empty.
+        $file = tempnam(sys_get_temp_dir(), 'breadcrumbs_test_').'.php';
+        file_put_contents($file, '<?php Breadcrumbs::for("reboot-test", fn($t) => $t->push("Test", "/"));');
+
+        try {
+            config(['breadcrumbs.files' => $file]);
+
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+
+            $this->app->forgetInstance(Manager::class);
+            Breadcrumbs::clearResolvedInstances();
+
+            (new BreadcrumbsServiceProvider($this->app))->registerBreadcrumbs();
+
+            $this->assertTrue(Breadcrumbs::exists('reboot-test'));
         } finally {
             unlink($file);
         }
